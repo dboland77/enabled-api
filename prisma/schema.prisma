@@ -1,0 +1,147 @@
+// Enums
+enum AdjustmentRequestStatus {
+  APPROVED
+  DECLINED
+  PENDING
+  NEW
+}
+
+enum AccessRole {
+  EMPLOYEE
+  MANAGER
+  HR_ADMIN
+  IT_ADMIN
+  GUEST
+}
+
+enum ActivityType {
+  ADD_FAVOURITE
+  APPROVE_REQUEST
+  DECLINE_REQUEST
+  NEW_REQUEST
+  UPDATE_REQUEST
+}
+
+// Datasource
+datasource db {
+  provider = "postgresql"
+}
+
+// Generator
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Models
+model User {
+  id                 String    @id @default(uuid())
+  managerId          String?   
+  manager            Manager?  @relation(fields: [managerId], references: [id])
+  password           String
+  email              String    @unique
+  role               AccessRole @default(EMPLOYEE)
+  registered         DateTime   @default(now())
+  lastLogin          DateTime   @default(now())
+  profile            UserProfile?
+  notifications      Notification[]
+  notificationActivity NotificationActivity[]
+  adjustmentRequests AdjustmentRequest[]
+
+  @@map("users") // table in Postgres
+}
+
+model Manager {
+  id    String @id @default(uuid())
+  role  AccessRole @default(MANAGER)
+  users User[]
+
+  @@map("managers")
+}
+
+model UserProfile {
+  userId     String    @id
+  firstname  String
+  lastname   String
+  avatar     String?  
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  user       User      @relation(fields: [userId], references: [id])
+
+  @@map("user_profile")
+}
+
+model Adjustment {
+  id              String @id @default(uuid())
+  adjustmentTitle String
+  adjustmentType  String
+  adjustmentDetail String?
+
+  @@map("adjustments")
+}
+
+model Limitation {
+  id         String @id @default(uuid())
+  limitation String
+  disability String
+
+  @@map("limitations")
+}
+
+model WorkFunction {
+  id           String @id @default(uuid())
+  workFunction String
+  description  String
+
+  @@map("work_functions")
+}
+
+model Disability {
+  id   String @id @default(uuid())
+  name String
+  slug String
+
+  @@map("disability_index")
+}
+
+model AdjustmentRequest {
+  id             String @id @default(uuid())
+  title          String
+  detail         String
+  adjustmentType String
+  workfunction   String
+  status         AdjustmentRequestStatus
+  benefit        String
+  location       String
+  requiredDate   DateTime @default(now())
+  userId         String
+  user           User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@map("adjustment_requests")
+}
+
+model Notification {
+  id                   String @id @default(uuid())
+  title                String
+  category             String
+  createdAt            DateTime @default(now())
+  isUnread             Boolean
+  type                 String
+  avatarUrl            String?
+  userId               String
+  user                 User @relation(fields: [userId], references: [id])
+  notificationActivity NotificationActivity[]
+
+  @@map("notifications")
+}
+
+model NotificationActivity {
+  id                 String @id @default(uuid())
+  activityType       ActivityType
+  time               DateTime @default(now())
+  userId             String
+  user               User @relation(fields: [userId], references: [id])
+  sourceId           String
+  sourceNotification Notification @relation(fields: [sourceId], references: [id])
+
+  @@map("notification_activity")
+}
